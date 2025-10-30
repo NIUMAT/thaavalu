@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Duty Rota Generator</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+        
+        h1 {
+            color: var(--dark-color);
+            margin-bottom: 10px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: var(--secondary-color);
+        }
+        
+        .btn-export {
+            background-color: var(--success-color);
+        }
+        
+        .btn-export:hover {
+            background-color: #219653;
+        }
+        
+        .btn-google {
+            background-color: #DB4437;
+        }
+        
+        .btn-google:hover {
+            background-color: #C33C2F;
+        }
+        
+        .export-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .export-options button {
+            flex: 1;
+        }
+        
+        .staff-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .staff-item {
+            background-color: var(--light-color);
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: move;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .staff-item.editor {
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .staff-item.reporter {
+            border-left: 4px solid var(--success-color);
+        }
+        
+        .remove-staff {
+            background: none;
+            border: none;
+            color: var(--danger-color);
+            cursor: pointer;
+            font-size: 18px;
+            width: auto;
+            padding: 0 5px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: center;
+        }
+        
+        th {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .weekend {
+            background-color: #f8f9fa;
+        }
+        
+        .leave-day {
+            background-color: #ffeaa7;
+        }
+        
+        .duty-cell {
+            min-height: 80px;
+            vertical-align: top;
+        }
+        
+        .duty-slot {
+            padding: 5px;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .editor-duty {
+            background-color: #d6eaf8;
+        }
+        
+        .reporter-duty {
+            background-color: #d5f5e3;
+        }
+        
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .staff-summary {
+            padding: 15px;
+            border-radius: 8px;
+            background-color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .no-free-weekend {
+            color: var(--danger-color);
+            font-weight: bold;
+        }
+        
+        .free-weekend {
+            color: var(--success-color);
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .controls button {
+            flex: 1;
+        }
+        
+        .dragging {
+            opacity: 0.5;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .modal h3 {
+            margin-bottom: 15px;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .modal-buttons button {
+            flex: 1;
+        }
+        
+        @media (max-width: 768px) {
+            .staff-list {
+                flex-direction: column;
+            }
+            
+            table {
+                font-size: 14px;
+            }
+            
+            th, td {
+                padding: 8px;
+            }
+            
+            .export-options {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Monthly Duty Rota Generator</h1>
+            <p>Create and manage duty schedules for editors and reporters</p>
+        </header>
+        
+        <div class="card">
+            <h2>Staff Management</h2>
+            <div class="form-group">
+                <label for="staffName">Staff Name:</label>
+                <input type="text" id="staffName" placeholder="Enter staff name">
+            </div>
+            <div class="form-group">
+                <label for="staffRole">Role:</label>
+                <select id="staffRole">
+                    <option value="editor">Editor</option>
+                    <option value="reporter">Reporter</option>
+                </select>
+            </div>
+            <button id="addStaff">Add Staff</button>
+            
+            <h3>Staff List (Drag to reorder)</h3>
+            <div class="staff-list" id="staffList">
+                <!-- Staff items will be added here dynamically -->
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>Leave Management</h2>
+            <div class="form-group">
+                <label for="leaveStaff">Select Staff:</label>
+                <select id="leaveStaff">
+                    <!-- Options will be populated dynamically -->
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="leaveDate">Leave Date:</label>
+                <input type="date" id="leaveDate">
+            </div>
+            <button id="addLeave">Add Leave</button>
+        </div>
+        
+        <div class="card">
+            <h2>Monthly Rota</h2>
+            <div class="controls">
+                <div class="form-group">
+                    <label for="monthSelect">Select Month:</label>
+                    <input type="month" id="monthSelect">
+                </div>
+                <button id="generateRota">Generate Rota</button>
+            </div>
+            
+            <div class="export-options">
+                <button id="exportExcel" class="btn-export" disabled>Export to Excel</button>
+                <button id="exportGoogle" class="btn-google" disabled>Export to Google Sheets</button>
+            </div>
+            
+            <div id="rotaTableContainer">
+                <!-- Rota table will be generated here -->
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>Duty Summary</h2>
+            <div id="dutySummary">
+                <!-- Duty summary will be generated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Google Sheets Export Modal -->
+    <div class="modal" id="googleSheetsModal">
+        <div class="modal-content">
+            <h3>Export to Google Sheets</h3>
+            <p>To export to Google Sheets, follow these steps:</p>
+            <ol>
+                <li>Copy the CSV data below</li>
+                <li>Open Google Sheets and create a new spreadsheet</li>
+                <li>Click on File > Import > Upload and select the CSV file, or paste the CSV data directly</li>
+                <li>Adjust formatting as needed</li>
+            </ol>
+            <textarea id="csvData" rows="10" style="width: 100%; margin: 15px 0; font-family: monospace;"></textarea>
+            <div class="modal-buttons">
+                <button id="copyCsv" class="btn-export">Copy CSV</button>
+                <button id="closeModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data structure to hold staff and duty information
+        let staff = [];
+        let leaveDates = {};
+        let dutyRota = {};
+        let staffOrder = [];
+        
+        // DOM elements
+        const staffNameInput = document.getElementById('staffName');
+        const staffRoleSelect = document.getElementById('staffRole');
+        const addStaffButton = document.getElementById('addStaff');
+        const staffList = document.getElementById('staffList');
+        const leaveStaffSelect = document.getElementById('leaveStaff');
+        const leaveDateInput = document.getElementById('leaveDate');
+        const addLeaveButton = document.getElementById('addLeave');
+        const monthSelect = document.getElementById('monthSelect');
+        const generateRotaButton = document.getElementById('generateRota');
+        const exportExcelButton = document.getElementById('exportExcel');
+        const exportGoogleButton = document.getElementById('exportGoogle');
+        const rotaTableContainer = document.getElementById('rotaTableContainer');
+        const dutySummary = document.getElementById('dutySummary');
+        const googleSheetsModal = document.getElementById('googleSheetsModal');
+        const csvDataTextarea = document.getElementById('csvData');
+        const copyCsvButton = document.getElementById('copyCsv');
+        const closeModalButton = document.getElementById('closeModal');
+        
+        // Set default month to current month
+        const today = new Date();
+        monthSelect.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+        
+        // Event listeners
+        addStaffButton.addEventListener('click', addStaff);
+        addLeaveButton.addEventListener('click', addLeave);
+        generateRotaButton.addEventListener('click', generateRota);
+        exportExcelButton.addEventListener('click', exportToExcel);
+        exportGoogleButton.addEventListener('click', exportToGoogleSheets);
+        copyCsvButton.addEventListener('click', copyCsvToClipboard);
+        closeModalButton.addEventListener('click', () => {
+            googleSheetsModal.style.display = 'none';
+        });
+        
+        // Initialize with some sample staff
+        window.addEventListener('DOMContentLoaded', () => {
+            addSampleStaff();
+            makeStaffListSortable();
+        });
+        
+        function addSampleStaff() {
+            const sampleStaff = [
+                { id: 1, name: 'John Smith', role: 'editor' },
+                { id: 2, name: 'Sarah Johnson', role: 'editor' },
+                { id: 3, name: 'Michael Brown', role: 'editor' },
+                { id: 4, name: 'Emily Davis', role: 'reporter' },
+                { id: 5, name: 'David Wilson', role: 'reporter' },
+                { id: 6, name: 'Lisa Anderson', role: 'reporter' }
+            ];
+            
+            sampleStaff.forEach(person => {
+                staff.push(person);
+                staffOrder.push(person.id);
+                updateStaffLists();
+                renderStaffList();
+            });
+        }
+        
+        function addStaff() {
+            const name = staffNameInput.value.trim();
+            const role = staffRoleSelect.value;
+            
+            if (!name) {
+                alert('Please enter a staff name');
+                return;
+            }
+            
+            const id = Date.now(); // Simple ID generation
+            const newStaff = { id, name, role };
+            
+            staff.push(newStaff);
+            staffOrder.push(id);
+            
+            staffNameInput.value = '';
+            updateStaffLists();
+            renderStaffList();
+        }
+        
+        function removeStaff(id) {
+            staff = staff.filter(person => person.id !== id);
+            staffOrder = staffOrder.filter(staffId => staffId !== id);
+            delete leaveDates[id];
+            updateStaffLists();
+            renderStaffList();
+        }
+        
+        function updateStaffLists() {
+            // Update leave staff dropdown
+            leaveStaffSelect.innerHTML = '';
+            staff.forEach(person => {
+                const option = document.createElement('option');
+                option.value = person.id;
+                option.textContent = `${person.name} (${person.role})`;
+                leaveStaffSelect.appendChild(option);
+            });
+        }
+        
+        function renderStaffList() {
+            staffList.innerHTML = '';
+            
+            // Render staff in the current order
+            staffOrder.forEach(staffId => {
+                const person = staff.find(p => p.id === staffId);
+                if (person) {
+                    const staffItem = document.createElement('div');
+                    staffItem.className = `staff-item ${person.role}`;
+                    staffItem.setAttribute('data-id', person.id);
+                    staffItem.draggable = true;
+                    
+                    staffItem.innerHTML = `
+                        <span>${person.name} (${person.role})</span>
+                        <button class="remove-staff" onclick="removeStaff(${person.id})">×</button>
+                    `;
+                    
+                    staffList.appendChild(staffItem);
+                }
+            });
+        }
+        
+        function makeStaffListSortable() {
+            let draggedItem = null;
+            
+            staffList.addEventListener('dragstart', function(e) {
+                if (e.target.classList.contains('staff-item')) {
+                    draggedItem = e.target;
+                    setTimeout(() => {
+                        e.target.classList.add('dragging');
+                    }, 0);
+                }
+            });
+            
+            staffList.addEventListener('dragend', function(e) {
+                if (e.target.classList.contains('staff-item')) {
+                    e.target.classList.remove('dragging');
+                    draggedItem = null;
+                }
+            });
+            
+            staffList.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                const afterElement = getDragAfterElement(staffList, e.clientY);
+                const draggable = document.querySelector('.dragging');
+                if (draggable && afterElement == null) {
+                    staffList.appendChild(draggable);
+                } else if (draggable && afterElement) {
+                    staffList.insertBefore(draggable, afterElement);
+                }
+                
+                // Update staff order
+                const staffItems = Array.from(staffList.querySelectorAll('.staff-item'));
+                staffOrder = staffItems.map(item => parseInt(item.getAttribute('data-id')));
+            });
+            
+            function getDragAfterElement(container, y) {
+                const draggableElements = [...container.querySelectorAll('.staff-item:not(.dragging)')];
+                
+                return draggableElements.reduce((closest, child) => {
+                    const box = child.getBoundingClientRect();
+                    const offset = y - box.top - box.height / 2;
+                    
+                    if (offset < 0 && offset > closest.offset) {
+                        return { offset: offset, element: child };
+                    } else {
+                        return closest;
+                    }
+                }, { offset: Number.NEGATIVE_INFINITY }).element;
+            }
+        }
+        
+        function addLeave() {
+            const staffId = parseInt(leaveStaffSelect.value);
+            const date = leaveDateInput.value;
+            
+            if (!date) {
+                alert('Please select a date');
+                return;
+            }
+            
+            if (!leaveDates[staffId]) {
+                leaveDates[staffId] = [];
+            }
+            
+            if (!leaveDates[staffId].includes(date)) {
+                leaveDates[staffId].push(date);
+                alert('Leave added successfully');
+            } else {
+                alert('This staff member already has leave on this date');
+            }
+            
+            leaveDateInput.value = '';
+        }
+        
+        function generateRota() {
+            const monthValue = monthSelect.value;
+            if (!monthValue) {
+                alert('Please select a month');
+                return;
+            }
+            
+            const [year, month] = monthValue.split('-').map(Number);
+            const daysInMonth = new Date(year, month, 0).getDate();
+            
+            // Initialize duty rota
+            dutyRota = {};
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                dutyRota[dateStr] = {
+                    date: new Date(year, month - 1, day),
+                    editors: [],
+                    reporters: []
+                };
+            }
+            
+            // Generate duty assignments
+            assignDuties(year, month, daysInMonth);
+            
+            // Render the rota table
+            renderRotaTable(year, month, daysInMonth);
+            
+            // Generate duty summary
+            generateDutySummary(year, month, daysInMonth);
+            
+            // Enable export buttons
+            exportExcelButton.disabled = false;
+            exportGoogleButton.disabled = false;
+        }
+        
+        function assignDuties(year, month, daysInMonth) {
+            // Get lists of editors and reporters
+            const editors = staff.filter(person => person.role === 'editor');
+            const reporters = staff.filter(person => person.role === 'reporter');
+            
+            if (editors.length < 2 || reporters.length < 2) {
+                alert('Need at least 2 editors and 2 reporters to generate rota');
+                return;
+            }
+            
+            // Reset duty counts
+            staff.forEach(person => {
+                person.dutyCount = 0;
+                person.lastDutyDate = null;
+                person.freeWeekends = [];
+            });
+            
+            // Assign duties for each day
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dateObj = new Date(year, month - 1, day);
+                const dayOfWeek = dateObj.getDay(); // 0 = Sunday, 6 = Saturday
+                
+                // Skip if staff is on leave
+                const availableEditors = editors.filter(editor => 
+                    !leaveDates[editor.id] || !leaveDates[editor.id].includes(dateStr));
+                const availableReporters = reporters.filter(reporter => 
+                    !leaveDates[reporter.id] || !leaveDates[reporter.id].includes(dateStr));
+                
+                if (availableEditors.length === 0 || availableReporters.length === 0) {
+                    continue; // Skip day if no available staff
+                }
+                
+                // For weekdays (Sunday to Thursday)
+                if (dayOfWeek >= 0 && dayOfWeek <= 4) {
+                    // Assign one editor and one reporter
+                    const editor = selectStaffForDuty(availableEditors, dateObj, 3);
+                    const reporter = selectStaffForDuty(availableReporters, dateObj, 3);
+                    
+                    if (editor && reporter) {
+                        dutyRota[dateStr].editors.push(editor);
+                        dutyRota[dateStr].reporters.push(reporter);
+                        
+                        editor.dutyCount++;
+                        editor.lastDutyDate = dateObj;
+                        reporter.dutyCount++;
+                        reporter.lastDutyDate = dateObj;
+                    }
+                } 
+                // For weekends (Friday and Saturday)
+                else if (dayOfWeek === 5 || dayOfWeek === 6) {
+                    // Assign morning shift
+                    const morningEditor = selectStaffForDuty(availableEditors, dateObj, 3);
+                    const morningReporter = selectStaffForDuty(availableReporters, dateObj, 3);
+                    
+                    if (morningEditor && morningReporter) {
+                        dutyRota[dateStr].editors.push({...morningEditor, shift: 'morning'});
+                        dutyRota[dateStr].reporters.push({...morningReporter, shift: 'morning'});
+                        
+                        morningEditor.dutyCount++;
+                        morningEditor.lastDutyDate = dateObj;
+                        morningReporter.dutyCount++;
+                        morningReporter.lastDutyDate = dateObj;
+                    }
+                    
+                    // Assign afternoon shift
+                    const afternoonEditor = selectStaffForDuty(
+                        availableEditors.filter(e => e.id !== (morningEditor ? morningEditor.id : null)), 
+                        dateObj, 3
+                    );
+                    const afternoonReporter = selectStaffForDuty(
+                        availableReporters.filter(r => r.id !== (morningReporter ? morningReporter.id : null)), 
+                        dateObj, 3
+                    );
+                    
+                    if (afternoonEditor && afternoonReporter) {
+                        dutyRota[dateStr].editors.push({...afternoonEditor, shift: 'afternoon'});
+                        dutyRota[dateStr].reporters.push({...afternoonReporter, shift: 'afternoon'});
+                        
+                        afternoonEditor.dutyCount++;
+                        afternoonEditor.lastDutyDate = dateObj;
+                        afternoonReporter.dutyCount++;
+                        afternoonReporter.lastDutyDate = dateObj;
+                    }
+                }
+            }
+            
+            // Calculate free weekends
+            calculateFreeWeekends(year, month, daysInMonth);
+        }
+        
+        function selectStaffForDuty(availableStaff, date, minGap) {
+            // Filter staff who haven't worked in the last minGap days
+            const eligibleStaff = availableStaff.filter(person => {
+                if (!person.lastDutyDate) return true;
+                const daysSinceLastDuty = Math.floor((date - person.lastDutyDate) / (1000 * 60 * 60 * 24));
+                return daysSinceLastDuty >= minGap;
+            });
+            
+            // If no one is eligible, select from all available staff
+            const candidates = eligibleStaff.length > 0 ? eligibleStaff : availableStaff;
+            
+            // Select staff with the fewest duties
+            if (candidates.length > 0) {
+                candidates.sort((a, b) => a.dutyCount - b.dutyCount);
+                return {...candidates[0]}; // Return a copy to avoid reference issues
+            }
+            
+            return null;
+        }
+        
+        function calculateFreeWeekends(year, month, daysInMonth) {
+            staff.forEach(person => {
+                person.freeWeekends = [];
+                
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dateObj = new Date(year, month - 1, day);
+                    const dayOfWeek = dateObj.getDay();
+                    
+                    // Check if it's a Friday
+                    if (dayOfWeek === 5) {
+                        const fridayStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                        const saturdayStr = `${year}-${String(month).padStart(2, '0')}-${String(day + 1).padStart(2, '0')}`;
+                        
+                        // Check if staff has duty on either Friday or Saturday
+                        const hasFridayDuty = dutyRota[fridayStr] && 
+                            (dutyRota[fridayStr].editors.some(e => e.id === person.id) || 
+                             dutyRota[fridayStr].reporters.some(r => r.id === person.id));
+                        
+                        const hasSaturdayDuty = dutyRota[saturdayStr] && 
+                            (dutyRota[saturdayStr].editors.some(e => e.id === person.id) || 
+                             dutyRota[saturdayStr].reporters.some(r => r.id === person.id));
+                        
+                        if (!hasFridayDuty && !hasSaturdayDuty) {
+                            person.freeWeekends.push(`${fridayStr} to ${saturdayStr}`);
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderRotaTable(year, month, daysInMonth) {
+            const monthNames = ["January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"];
+            
+            let tableHTML = `
+                <h3>${monthNames[month-1]} ${year} Duty Rota</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Day</th>
+                            <th>Editor(s)</th>
+                            <th>Reporter(s)</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dateObj = new Date(year, month - 1, day);
+                const dayOfWeek = dateObj.getDay();
+                const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+                
+                const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+                const rowClass = isWeekend ? 'weekend' : '';
+                
+                // Check for staff on leave
+                const staffOnLeave = staff.filter(person => 
+                    leaveDates[person.id] && leaveDates[person.id].includes(dateStr)
+                ).map(person => person.name);
+                
+                const leaveNote = staffOnLeave.length > 0 ? 
+                    `Leave: ${staffOnLeave.join(', ')}` : '';
+                
+                tableHTML += `
+                    <tr class="${rowClass}">
+                        <td>${dateStr}</td>
+                        <td>${dayNames[dayOfWeek]}</td>
+                        <td class="duty-cell">
+                `;
+                
+                // Display editors on duty
+                if (dutyRota[dateStr] && dutyRota[dateStr].editors.length > 0) {
+                    dutyRota[dateStr].editors.forEach(editor => {
+                        const shiftText = editor.shift ? ` (${editor.shift})` : '';
+                        tableHTML += `<div class="duty-slot editor-duty">${editor.name}${shiftText}</div>`;
+                    });
+                } else {
+                    tableHTML += `<div class="duty-slot">No assignment</div>`;
+                }
+                
+                tableHTML += `</td><td class="duty-cell">`;
+                
+                // Display reporters on duty
+                if (dutyRota[dateStr] && dutyRota[dateStr].reporters.length > 0) {
+                    dutyRota[dateStr].reporters.forEach(reporter => {
+                        const shiftText = reporter.shift ? ` (${reporter.shift})` : '';
+                        tableHTML += `<div class="duty-slot reporter-duty">${reporter.name}${shiftText}</div>`;
+                    });
+                } else {
+                    tableHTML += `<div class="duty-slot">No assignment</div>`;
+                }
+                
+                tableHTML += `</td><td>${leaveNote}</td></tr>`;
+            }
+            
+            tableHTML += `</tbody></table>`;
+            rotaTableContainer.innerHTML = tableHTML;
+        }
+        
+        function generateDutySummary(year, month, daysInMonth) {
+            let summaryHTML = '<div class="summary">';
+            
+            staff.forEach(person => {
+                const freeWeekendsText = person.freeWeekends.length > 0 ? 
+                    person.freeWeekends.join(', ') : 
+                    '<span class="no-free-weekend">No free weekend this month</span>';
+                
+                summaryHTML += `
+                    <div class="staff-summary">
+                        <h3>${person.name} (${person.role})</h3>
+                        <p><strong>Total Duties:</strong> ${person.dutyCount || 0}</p>
+                        <p><strong>Free Weekends:</strong> ${freeWeekendsText}</p>
+                    </div>
+                `;
+            });
+            
+            summaryHTML += '</div>';
+            dutySummary.innerHTML = summaryHTML;
+        }
+        
+        function exportToExcel() {
+            const monthValue = monthSelect.value;
+            if (!monthValue) {
+                alert('Please generate a rota first');
+                return;
+            }
+            
+            const [year, month] = monthValue.split('-').map(Number);
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const monthNames = ["January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"];
+            
+            // Create CSV content
+            let csvContent = "Date,Day,Editors,Reporters,Notes\n";
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dateObj = new Date(year, month - 1, day);
+                const dayOfWeek = dateObj.getDay();
+                const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+                
+                // Get editors on duty
+                let editorsText = '';
+                if (dutyRota[dateStr] && dutyRota[dateStr].editors.length > 0) {
+                    editorsText = dutyRota[dateStr].editors.map(editor => {
+                        return editor.shift ? `${editor.name} (${editor.shift})` : editor.name;
+                    }).join('; ');
+                }
+                
+                // Get reporters on duty
+                let reportersText = '';
+                if (dutyRota[dateStr] && dutyRota[dateStr].reporters.length > 0) {
+                    reportersText = dutyRota[dateStr].reporters.map(reporter => {
+                        return reporter.shift ? `${reporter.name} (${reporter.shift})` : reporter.name;
+                    }).join('; ');
+                }
+                
+                // Check for staff on leave
+                const staffOnLeave = staff.filter(person => 
+                    leaveDates[person.id] && leaveDates[person.id].includes(dateStr)
+                ).map(person => person.name);
+                
+                const leaveNote = staffOnLeave.length > 0 ? 
+                    `Leave: ${staffOnLeave.join(', ')}` : '';
+                
+                // Add row to CSV
+                csvContent += `"${dateStr}","${dayNames[dayOfWeek]}","${editorsText}","${reportersText}","${leaveNote}"\n`;
+            }
+            
+            // Create and download CSV file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `duty_rota_${monthNames[month-1]}_${year}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        function exportToGoogleSheets() {
+            const monthValue = monthSelect.value;
+            if (!monthValue) {
+                alert('Please generate a rota first');
+                return;
+            }
+            
+            const [year, month] = monthValue.split('-').map(Number);
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const monthNames = ["January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"];
+            
+            // Create CSV content
+            let csvContent = "Date,Day,Editors,Reporters,Notes\n";
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dateObj = new Date(year, month - 1, day);
+                const dayOfWeek = dateObj.getDay();
+                const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+                
+                // Get editors on duty
+                let editorsText = '';
+                if (dutyRota[dateStr] && dutyRota[dateStr].editors.length > 0) {
+                    editorsText = dutyRota[dateStr].editors.map(editor => {
+                        return editor.shift ? `${editor.name} (${editor.shift})` : editor.name;
+                    }).join('; ');
+                }
+                
+                // Get reporters on duty
+                let reportersText = '';
+                if (dutyRota[dateStr] && dutyRota[dateStr].reporters.length > 0) {
+                    reportersText = dutyRota[dateStr].reporters.map(reporter => {
+                        return reporter.shift ? `${reporter.name} (${reporter.shift})` : reporter.name;
+                    }).join('; ');
+                }
+                
+                // Check for staff on leave
+                const staffOnLeave = staff.filter(person => 
+                    leaveDates[person.id] && leaveDates[person.id].includes(dateStr)
+                ).map(person => person.name);
+                
+                const leaveNote = staffOnLeave.length > 0 ? 
+                    `Leave: ${staffOnLeave.join(', ')}` : '';
+                
+                // Add row to CSV
+                csvContent += `"${dateStr}","${dayNames[dayOfWeek]}","${editorsText}","${reportersText}","${leaveNote}"\n`;
+            }
+            
+            // Show modal with CSV data
+            csvDataTextarea.value = csvContent;
+            googleSheetsModal.style.display = 'flex';
+        }
+        
+        function copyCsvToClipboard() {
+            csvDataTextarea.select();
+            document.execCommand('copy');
+            alert('CSV data copied to clipboard!');
+        }
+    </script>
+</body>
+</html>
